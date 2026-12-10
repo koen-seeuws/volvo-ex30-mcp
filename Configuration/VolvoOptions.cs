@@ -13,6 +13,22 @@ public sealed class VolvoOptions
 
     public const string DefaultBaseUrl = "https://api.volvocars.com/";
     public const string DefaultTokenEndpoint = "https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/token";
+    public const string DefaultAuthorizationEndpoint = "https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/auth";
+
+    /// <summary>
+    /// The scopes the http server asks for when a user signs in: <c>openid</c> (to identify the user)
+    /// and every scope the tools use.
+    /// </summary>
+    public const string DefaultScopes =
+        "openid " +
+        "conve:brake_status conve:climatization_start_stop conve:command_accessibility conve:commands " +
+        "conve:diagnostics_engine_status conve:diagnostics_workshop conve:doors_status conve:engine_start_stop " +
+        "conve:engine_status conve:fuel_status conve:battery_charge_level conve:honk_flash conve:lock " +
+        "conve:lock_status conve:odometer_status conve:trip_statistics conve:tyre_status conve:unlock " +
+        "conve:vehicle_relation conve:warnings conve:windows_status " +
+        "energy:state:read " +
+        "energy_device:user_id_token:readwrite energy_device:wallbox:control energy_device:wallbox:read energy_device:wallbox:write " +
+        "location:read";
 
     /// <summary>Your application's VCC API key (<c>vcc-api-key</c> header).</summary>
     public string? ApiKey { get; set; }
@@ -34,6 +50,12 @@ public sealed class VolvoOptions
 
     /// <summary>The Volvo ID token endpoint.</summary>
     public string TokenEndpoint { get; set; } = DefaultTokenEndpoint;
+
+    /// <summary>The Volvo ID authorization endpoint, where the http server sends users to sign in.</summary>
+    public string AuthorizationEndpoint { get; set; } = DefaultAuthorizationEndpoint;
+
+    /// <summary>Space-separated scopes the http server asks for when a user signs in.</summary>
+    public string Scopes { get; set; } = DefaultScopes;
 
     /// <summary>
     /// File in which rotated refresh tokens are kept, so the server keeps working after a restart.
@@ -70,6 +92,10 @@ public sealed class VolvoOptions
 
         if (Env("VOLVO_TOKEN_ENDPOINT") is { } tokenEndpoint && options.TokenEndpoint == DefaultTokenEndpoint)
             options.TokenEndpoint = tokenEndpoint;
+        if (Env("VOLVO_AUTHORIZATION_ENDPOINT") is { } authorizationEndpoint && options.AuthorizationEndpoint == DefaultAuthorizationEndpoint)
+            options.AuthorizationEndpoint = authorizationEndpoint;
+        if (Env("VOLVO_SCOPES") is { } scopes && options.Scopes == DefaultScopes)
+            options.Scopes = scopes;
         if (Env("VOLVO_BASE_URL") is { } baseUrl && options.BaseUrl == DefaultBaseUrl)
             options.BaseUrl = baseUrl;
 

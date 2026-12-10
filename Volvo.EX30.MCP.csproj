@@ -30,22 +30,23 @@
 
     <!-- Include additional files for browsing the MCP server. -->
     <ItemGroup>
-        <None Include=".mcp\server.json" Pack="true" PackagePath="/.mcp/"/>
-        <None Include="README.md" Pack="true" PackagePath="/"/>
+        <None Include=".mcp\server.json" Pack="true" PackagePath="/.mcp/" />
+        <None Include="README.md" Pack="true" PackagePath="/" />
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Volvo.EX30.MCP.Tests"/>
+        <InternalsVisibleTo Include="Volvo.EX30.MCP.Tests" />
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="ModelContextProtocol" Version="2.1.0"/>
-        <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.1.0"/>
+        <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+        <PackageReference Include="ModelContextProtocol" Version="2.1.0" />
+        <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.1.0" />
     </ItemGroup>
 
     <ItemGroup>
         <!-- The http transport runs on ASP.NET Core; it is part of the self-contained executable. -->
-        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
 
     <ItemGroup>

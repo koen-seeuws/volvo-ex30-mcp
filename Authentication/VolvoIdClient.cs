@@ -56,6 +56,36 @@ internal sealed class VolvoIdClient(
         return tokens;
     }
 
+    /// <summary>
+    /// Reads the user's id (<c>sub</c>) and email from an ID token.
+    /// </summary>
+    /// <remarks>
+    /// The token came straight from the token endpoint over TLS, in exchange for a code and the client
+    /// credentials, so its signature need not be checked (OpenID Connect Core, section 3.1.3.7).
+    /// </remarks>
+    public static (string UserId, string? Email)? ReadIdentity(string? idToken)
+    {
+        var parts = idToken?.Split('.');
+        if (parts is not { Length: 3 })
+            return null;
+
+        try
+        {
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+            using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
+            var root = document.RootElement;
+            if (!root.TryGetProperty("sub", out var sub) || sub.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(sub.GetString()))
+                return null;
+            var email = root.TryGetProperty("email", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+            return (sub.GetString()!, email);
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException)
+        {
+            return null;
+        }
+    }
+
     private static string? ReadError(string body)
     {
         try
