@@ -100,7 +100,7 @@ internal abstract class VolvoApiClient
         };
 
         return $"Volvo API request {request.Method} {request.RequestUri?.AbsolutePath} failed: {status}." +
-               (detail is null ? string.Empty : $" {detail}") + hint;
+               (detail is null ? string.Empty : $" {detail.TrimEnd('.')}.") + hint;
     }
 
     /// <summary>
