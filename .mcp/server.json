@@ -54,6 +54,12 @@
           "format": "string"
         },
         {
+          "name": "VOLVO_WALLBOX_ID",
+          "description": "Wallbox EVSE ID used when a wallbox tool is called without one.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
           "name": "VOLVO_TOKEN_CACHE_PATH",
           "description": "File that keeps the rotated refresh token. Defaults to ~/.volvo-ex30-mcp/tokens.json.",
           "isRequired": false,

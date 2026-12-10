@@ -23,6 +23,7 @@ configuration keys, e.g. `Volvo__ApiKey`):
 | `VOLVO_CLIENT_SECRET` | * | OAuth2 client secret of your published application. |
 | `VOLVO_REFRESH_TOKEN` | * | A refresh token from the [authorisation code flow](https://developer.volvocars.com/apis/docs/authorisation/). |
 | `VOLVO_VIN` | no | VIN used when a tool is called without one. Handy when you have a single car. |
+| `VOLVO_WALLBOX_ID` | no | Wallbox EVSE ID (shown on the document Volvo provides with the wallbox) used when a wallbox tool is called without one. |
 | `VOLVO_TOKEN_CACHE_PATH` | no | Where the rotated refresh token is stored. Defaults to `~/.volvo-ex30-mcp/tokens.json`; set it to an empty string to keep it in memory only. |
 | `VOLVO_BASE_URL` | no | Base URL of the APIs. Defaults to `https://api.volvocars.com/`. |
 | `VOLVO_TOKEN_ENDPOINT` | no | Volvo ID token endpoint. Defaults to `https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/token`. |
