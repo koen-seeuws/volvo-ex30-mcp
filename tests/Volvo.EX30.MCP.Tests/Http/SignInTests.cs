@@ -66,7 +66,8 @@ public sealed class SignInTests
         var tools = await client.ListToolsAsync();
         Assert.Contains(tools, tool => tool.Name == "get_vehicle_location");
 
-        var result = await client.CallToolAsync("get_vehicle_location", new Dictionary<string, object?> { ["vin"] = "VIN1" });
+        // No VIN: the server uses the only vehicle on user-1's account.
+        var result = await client.CallToolAsync("get_vehicle_location");
 
         Assert.NotEqual(true, result.IsError);
         var text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;

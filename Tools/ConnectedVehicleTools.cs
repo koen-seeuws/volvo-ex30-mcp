@@ -12,7 +12,7 @@ using Windows = Volvo.EX30.MCP.Models.ConnectedVehicleModels.Windows;
 [McpServerToolType]
 internal class ConnectedVehicleTools(ConnectedVehicleService service)
 {
-    private const string VinDescription = "Vehicle identification number (VIN). Leave empty to use the configured default vehicle.";
+    private const string VinDescription = "Vehicle identification number (VIN). Leave empty to use the default vehicle: the configured one, or the only vehicle on the account.";
     private const string CommandNote =
         " The result's invokeStatus tells whether the vehicle carried it out (COMPLETED or DELIVERED) or why not " +
         "(e.g. VEHICLE_IN_SLEEP, CONNECTION_FAILURE, TIMEOUT, REJECTED).";

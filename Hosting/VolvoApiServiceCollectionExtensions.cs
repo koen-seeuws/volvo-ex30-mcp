@@ -30,6 +30,8 @@ internal static class VolvoApiServiceCollectionExtensions
         AddVolvoApiClient(services, VolvoApi.Energy, VolvoApi.EnergyPath);
         AddVolvoApiClient(services, VolvoApi.Location, VolvoApi.LocationPath);
 
+        services.AddMemoryCache();
+        services.AddScoped<DefaultVehicleResolver>();
         services.AddScoped<ConnectedVehicleService>();
         services.AddScoped<EnergyDeviceService>();
         services.AddScoped<EnergyService>();

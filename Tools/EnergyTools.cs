@@ -9,7 +9,7 @@ namespace Volvo.EX30.MCP.Tools;
 [McpServerToolType]
 internal class EnergyTools(EnergyService service)
 {
-    private const string VinDescription = "Vehicle identification number (VIN). Leave empty to use the configured default vehicle.";
+    private const string VinDescription = "Vehicle identification number (VIN). Leave empty to use the default vehicle: the configured one, or the only vehicle on the account.";
 
     [McpServerTool(Name = "get_energy_state", Title = "Get battery and charging state", ReadOnly = true, OpenWorld = true)]
     [Description("Gets the vehicle's latest energy state: battery charge level (%), electric range, charger connection, " +

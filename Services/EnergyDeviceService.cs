@@ -116,7 +116,8 @@ internal class EnergyDeviceService(IHttpClientFactory httpClientFactory, IOption
     {
         var resolved = string.IsNullOrWhiteSpace(wallboxId) ? _options.WallboxId : wallboxId.Trim();
         if (string.IsNullOrWhiteSpace(resolved))
-            throw new McpException("No wallbox ID was given and no default wallbox is configured. Pass the wallbox's EVSE ID or set VOLVO_WALLBOX_ID.");
+            throw new McpException("No wallbox ID was given. Pass the wallbox's EVSE ID, which is on the documents that came with the wallbox " +
+                                    "(when you run the server for yourself, you can also set VOLVO_WALLBOX_ID).");
         return resolved;
     }
 

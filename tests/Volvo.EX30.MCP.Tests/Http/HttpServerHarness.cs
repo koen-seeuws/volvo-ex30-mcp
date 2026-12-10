@@ -177,6 +177,10 @@ internal sealed partial class HttpServerHarness : IAsyncDisposable
         return JsonDocument.Parse(json).RootElement.Clone();
     }
 
+    /// <summary>Whether a tools/call response is a tool error (successful results leave isError out).</summary>
+    public static async Task<bool> IsToolErrorAsync(HttpResponseMessage response) =>
+        (await ReadRpcAsync(response)).GetProperty("result").TryGetProperty("isError", out var isError) && isError.GetBoolean();
+
     public static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
 

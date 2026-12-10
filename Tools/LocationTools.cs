@@ -13,7 +13,7 @@ internal class LocationTools(LocationService service)
     [Description("Gets the last known location of the vehicle (latitude, longitude, heading and when it was recorded), " +
                  "with a map link. Requires the location:read scope.")]
     public Task<VehicleLocation> GetVehicleLocation(
-        [Description("Vehicle identification number (VIN). Leave empty to use the configured default vehicle.")]
+        [Description("Vehicle identification number (VIN). Leave empty to use the default vehicle: the configured one, or the only vehicle on the account.")]
         string? vin = null,
         CancellationToken cancellationToken = default) =>
         service.GetVehicleLocationAsync(vin, cancellationToken);

@@ -10,12 +10,12 @@ namespace Volvo.EX30.MCP.Services;
 /// <summary>
 /// Client for the <a href="https://developer.volvocars.com/apis/location/v1/overview/">Location API v1</a>.
 /// </summary>
-internal class LocationService(IHttpClientFactory httpClientFactory, IOptions<VolvoOptions> options)
+internal class LocationService(IHttpClientFactory httpClientFactory, IOptions<VolvoOptions> options, DefaultVehicleResolver vehicles)
     : VolvoApiClient(httpClientFactory, VolvoApi.Location, options)
 {
     /// <summary>Gets the raw last known location of a vehicle.</summary>
-    public Task<LocationResponse> GetLocationAsync(string? vin, CancellationToken cancellationToken = default) =>
-        GetAsync<LocationResponse>($"vehicles/{Segment(ResolveVin(vin))}/location", cancellationToken);
+    public async Task<LocationResponse> GetLocationAsync(string? vin, CancellationToken cancellationToken = default) =>
+        await GetAsync<LocationResponse>($"vehicles/{Segment(await vehicles.ResolveAsync(vin, cancellationToken).ConfigureAwait(false))}/location", cancellationToken).ConfigureAwait(false);
 
     /// <summary>Gets the last known location of a vehicle as latitude/longitude.</summary>
     public async Task<VehicleLocation> GetVehicleLocationAsync(string? vin, CancellationToken cancellationToken = default)
