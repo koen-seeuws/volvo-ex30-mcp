@@ -16,7 +16,7 @@ builder.Services
     .PostConfigure(VolvoOptions.ApplyEnvironmentVariables);
 
 // Authentication: every Volvo API needs the VCC API key and a Volvo ID access token.
-builder.Services.AddSingleton<VolvoTokenProvider>();
+builder.Services.AddSingleton<IVolvoTokenSource, ConfiguredVolvoTokenSource>();
 builder.Services.AddTransient<VolvoAuthenticationHandler>();
 builder.Services.AddHttpClient(VolvoApi.Authentication);
 

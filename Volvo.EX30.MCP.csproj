@@ -6,6 +6,8 @@
         <OutputType>Exe</OutputType>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
+        <!-- The test project lives below this folder; keep its files out of this project. -->
+        <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
 
         <!-- Set up the NuGet package to be an MCP server -->
         <PackAsTool>true</PackAsTool>
@@ -30,6 +32,10 @@
     <ItemGroup>
         <None Include=".mcp\server.json" Pack="true" PackagePath="/.mcp/"/>
         <None Include="README.md" Pack="true" PackagePath="/"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Volvo.EX30.MCP.Tests"/>
     </ItemGroup>
 
     <ItemGroup>

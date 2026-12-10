@@ -98,6 +98,12 @@ Refer to the VS Code or Visual Studio documentation for more information on conf
 
 Once configured, ask your MCP client something like `Is my car locked?` or `How much charge does my EX30 have?`. It should call the matching tool on the `Volvo.EX30.MCP` server and show you the results.
 
+The unit tests in `tests/` need no Volvo account; run them with:
+
+```bash
+dotnet test Volvo.EX30.MCP.slnx
+```
+
 ## Publishing to NuGet.org
 
 1. Run `dotnet pack -c Release` to create the NuGet package

@@ -18,13 +18,13 @@ namespace Volvo.EX30.MCP.Authentication;
 /// The latest refresh token is therefore kept in <see cref="VolvoOptions.TokenCachePath"/>, so a restart
 /// does not fall back to a configured refresh token that is no longer valid.
 /// </remarks>
-internal sealed class VolvoTokenProvider
+internal sealed class ConfiguredVolvoTokenSource : IVolvoTokenSource
 {
     private static readonly TimeSpan ExpiryMargin = TimeSpan.FromSeconds(60);
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly VolvoOptions _options;
-    private readonly ILogger<VolvoTokenProvider> _logger;
+    private readonly ILogger<ConfiguredVolvoTokenSource> _logger;
     private readonly TimeProvider _timeProvider;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
@@ -33,10 +33,10 @@ internal sealed class VolvoTokenProvider
     private string? _refreshToken;
     private bool _cacheLoaded;
 
-    public VolvoTokenProvider(
+    public ConfiguredVolvoTokenSource(
         IHttpClientFactory httpClientFactory,
         IOptions<VolvoOptions> options,
-        ILogger<VolvoTokenProvider> logger,
+        ILogger<ConfiguredVolvoTokenSource> logger,
         TimeProvider? timeProvider = null)
     {
         _httpClientFactory = httpClientFactory;
@@ -50,10 +50,9 @@ internal sealed class VolvoTokenProvider
         // settings is used until the API rejects it, after which it is refreshed.
     }
 
-    /// <summary>Whether a rejected access token can be replaced by refreshing it.</summary>
-    public bool CanRefresh => _options.CanRefresh;
+    private bool CanRefresh => _options.CanRefresh;
 
-    /// <summary>Returns a valid access token, refreshing it first when it has expired.</summary>
+    /// <inheritdoc />
     public async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default)
     {
         if (_accessToken is not null && !IsExpired())
@@ -81,14 +80,15 @@ internal sealed class VolvoTokenProvider
         }
     }
 
-    /// <summary>
-    /// Marks <paramref name="rejectedToken"/> as no longer valid, so the next call to
-    /// <see cref="GetAccessTokenAsync"/> refreshes it.
-    /// </summary>
-    public void Invalidate(string rejectedToken)
+    /// <inheritdoc />
+    /// <remarks>
+    /// With refresh settings, the next call to <see cref="GetAccessTokenAsync"/> refreshes the token
+    /// (unless another request already did). Without them, a rejected token cannot be replaced.
+    /// </remarks>
+    public bool Invalidate(string rejectedToken)
     {
         if (!CanRefresh)
-            return;
+            return false;
 
         _lock.Wait();
         try
@@ -100,6 +100,8 @@ internal sealed class VolvoTokenProvider
         {
             _lock.Release();
         }
+
+        return true;
     }
 
     private bool IsExpired() => _timeProvider.GetUtcNow() >= _expiresAt - ExpiryMargin;
