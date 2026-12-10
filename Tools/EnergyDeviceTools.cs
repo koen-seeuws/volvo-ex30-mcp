@@ -11,7 +11,7 @@ internal class EnergyDeviceTools(EnergyDeviceService service)
 {
     private const string WallboxIdDescription =
         "EVSE ID of the wallbox, as shown on the document Volvo provides to the wallbox owner. " +
-        "Leave empty to use the configured default wallbox.";
+        "Leave empty to use the configured default wallbox, if the server has one.";
 
     // RFID tags
 

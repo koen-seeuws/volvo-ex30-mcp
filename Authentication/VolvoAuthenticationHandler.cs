@@ -10,7 +10,7 @@ namespace Volvo.EX30.MCP.Authentication;
 /// <c>accept</c>) and retries once with a refreshed token when the API answers 401 Unauthorized.
 /// </summary>
 internal sealed class VolvoAuthenticationHandler(
-    VolvoTokenProvider tokenProvider,
+    IVolvoTokenSource tokenSource,
     IOptions<VolvoOptions> options) : DelegatingHandler
 {
     private const string ApiKeyHeader = "vcc-api-key";
@@ -30,19 +30,18 @@ internal sealed class VolvoAuthenticationHandler(
         if (request.Content is not null)
             await request.Content.LoadIntoBufferAsync(cancellationToken).ConfigureAwait(false);
 
-        var token = await tokenProvider.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+        var token = await tokenSource.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
-        if (response.StatusCode != HttpStatusCode.Unauthorized || !tokenProvider.CanRefresh)
+        if (response.StatusCode != HttpStatusCode.Unauthorized || !tokenSource.Invalidate(token))
             return response;
 
         response.Dispose();
-        tokenProvider.Invalidate(token);
 
         using var retry = await CloneAsync(request, cancellationToken).ConfigureAwait(false);
         retry.Headers.Authorization = new AuthenticationHeaderValue(
-            "Bearer", await tokenProvider.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false));
+            "Bearer", await tokenSource.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false));
         return await base.SendAsync(retry, cancellationToken).ConfigureAwait(false);
     }
 

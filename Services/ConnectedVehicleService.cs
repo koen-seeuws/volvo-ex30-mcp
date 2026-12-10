@@ -6,11 +6,14 @@ using Volvo.EX30.MCP.Models.ConnectedVehicleModels;
 
 namespace Volvo.EX30.MCP.Services;
 
+// ASP.NET Core brings a root "Windows" namespace; this name means the model.
+using Windows = Volvo.EX30.MCP.Models.ConnectedVehicleModels.Windows;
+
 /// <summary>
 /// Client for the <a href="https://developer.volvocars.com/apis/connected-vehicle/v2/overview/">Connected Vehicle API v2</a>.
 /// Responses are wrapped in a <c>data</c> node, which this service unwraps.
 /// </summary>
-internal class ConnectedVehicleService(IHttpClientFactory httpClientFactory, IOptions<VolvoOptions> options)
+internal class ConnectedVehicleService(IHttpClientFactory httpClientFactory, IOptions<VolvoOptions> options, DefaultVehicleResolver vehicles)
     : VolvoApiClient(httpClientFactory, VolvoApi.ConnectedVehicle, options)
 {
     /// <summary>The command endpoints take no input, but expect a JSON request.</summary>
@@ -65,7 +68,8 @@ internal class ConnectedVehicleService(IHttpClientFactory httpClientFactory, IOp
     // Commands
 
     public async Task<IReadOnlyList<AvailableCommand>> ListCommandsAsync(string? vin, CancellationToken cancellationToken = default) =>
-        await GetDataAsync<List<AvailableCommand>>(VehiclePath(vin, "commands"), cancellationToken).ConfigureAwait(false) ?? [];
+        await GetDataAsync<List<AvailableCommand>>(await VehiclePathAsync(vin, "commands", cancellationToken).ConfigureAwait(false), cancellationToken)
+            .ConfigureAwait(false) ?? [];
 
     public Task<CommandAccessibility> GetCommandAccessibilityAsync(string? vin, CancellationToken cancellationToken = default) =>
         GetVehicleDataAsync<CommandAccessibility>(vin, "command-accessibility", cancellationToken);
@@ -103,11 +107,14 @@ internal class ConnectedVehicleService(IHttpClientFactory httpClientFactory, IOp
 
     // Helpers
 
-    private string VehiclePath(string? vin, string resource) =>
-        resource.Length == 0 ? $"vehicles/{Segment(ResolveVin(vin))}" : $"vehicles/{Segment(ResolveVin(vin))}/{resource}";
+    private async Task<string> VehiclePathAsync(string? vin, string resource, CancellationToken cancellationToken)
+    {
+        var segment = Segment(await vehicles.ResolveAsync(vin, cancellationToken).ConfigureAwait(false));
+        return resource.Length == 0 ? $"vehicles/{segment}" : $"vehicles/{segment}/{resource}";
+    }
 
     private async Task<T> GetVehicleDataAsync<T>(string? vin, string resource, CancellationToken cancellationToken) =>
-        await GetDataAsync<T>(VehiclePath(vin, resource), cancellationToken).ConfigureAwait(false)
+        await GetDataAsync<T>(await VehiclePathAsync(vin, resource, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false)
         ?? throw new VolvoApiException(HttpStatusCode.NoContent, $"The vehicle did not return any {(resource.Length == 0 ? "details" : resource)} data.");
 
     private async Task<T?> GetDataAsync<T>(string path, CancellationToken cancellationToken)
@@ -118,7 +125,8 @@ internal class ConnectedVehicleService(IHttpClientFactory httpClientFactory, IOp
 
     private async Task<CommandResult> InvokeAsync(string? vin, string command, object body, CancellationToken cancellationToken)
     {
-        var response = await PostAsync<DataResponse<CommandResult>?>(VehiclePath(vin, $"commands/{command}"), body, cancellationToken)
+        var path = await VehiclePathAsync(vin, $"commands/{command}", cancellationToken).ConfigureAwait(false);
+        var response = await PostAsync<DataResponse<CommandResult>?>(path, body, cancellationToken)
             .ConfigureAwait(false);
         return response?.Data ?? throw new VolvoApiException(HttpStatusCode.NoContent, $"The {command} command returned no result.");
     }

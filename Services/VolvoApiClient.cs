@@ -20,26 +20,15 @@ internal abstract class VolvoApiClient
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    private readonly VolvoOptions _options;
-
     protected VolvoApiClient(IHttpClientFactory httpClientFactory, string clientName, IOptions<VolvoOptions> options)
     {
         HttpClient = httpClientFactory.CreateClient(clientName);
-        _options = options.Value;
+        Options = options.Value;
     }
 
     protected HttpClient HttpClient { get; }
 
-    /// <summary>
-    /// Returns <paramref name="vin"/>, or the configured default VIN when it is empty.
-    /// </summary>
-    protected string ResolveVin(string? vin)
-    {
-        var resolved = string.IsNullOrWhiteSpace(vin) ? _options.Vin : vin.Trim();
-        if (string.IsNullOrWhiteSpace(resolved))
-            throw new McpException("No VIN was given and no default VIN is configured. Pass a VIN or set VOLVO_VIN.");
-        return resolved;
-    }
+    protected VolvoOptions Options { get; }
 
     /// <summary>Escapes a value for use as a single path segment.</summary>
     protected static string Segment(string value) => Uri.EscapeDataString(value);

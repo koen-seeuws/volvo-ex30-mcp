@@ -1,8 +1,6 @@
-using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Volvo.EX30.MCP.Configuration;
@@ -18,13 +16,13 @@ namespace Volvo.EX30.MCP.Authentication;
 /// The latest refresh token is therefore kept in <see cref="VolvoOptions.TokenCachePath"/>, so a restart
 /// does not fall back to a configured refresh token that is no longer valid.
 /// </remarks>
-internal sealed class VolvoTokenProvider
+internal sealed class ConfiguredVolvoTokenSource : IVolvoTokenSource
 {
     private static readonly TimeSpan ExpiryMargin = TimeSpan.FromSeconds(60);
 
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly VolvoIdClient _volvoId;
     private readonly VolvoOptions _options;
-    private readonly ILogger<VolvoTokenProvider> _logger;
+    private readonly ILogger<ConfiguredVolvoTokenSource> _logger;
     private readonly TimeProvider _timeProvider;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
@@ -33,13 +31,13 @@ internal sealed class VolvoTokenProvider
     private string? _refreshToken;
     private bool _cacheLoaded;
 
-    public VolvoTokenProvider(
-        IHttpClientFactory httpClientFactory,
+    public ConfiguredVolvoTokenSource(
+        VolvoIdClient volvoId,
         IOptions<VolvoOptions> options,
-        ILogger<VolvoTokenProvider> logger,
+        ILogger<ConfiguredVolvoTokenSource> logger,
         TimeProvider? timeProvider = null)
     {
-        _httpClientFactory = httpClientFactory;
+        _volvoId = volvoId;
         _options = options.Value;
         _logger = logger;
         _timeProvider = timeProvider ?? TimeProvider.System;
@@ -50,10 +48,9 @@ internal sealed class VolvoTokenProvider
         // settings is used until the API rejects it, after which it is refreshed.
     }
 
-    /// <summary>Whether a rejected access token can be replaced by refreshing it.</summary>
-    public bool CanRefresh => _options.CanRefresh;
+    private bool CanRefresh => _options.CanRefresh;
 
-    /// <summary>Returns a valid access token, refreshing it first when it has expired.</summary>
+    /// <inheritdoc />
     public async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default)
     {
         if (_accessToken is not null && !IsExpired())
@@ -81,14 +78,15 @@ internal sealed class VolvoTokenProvider
         }
     }
 
-    /// <summary>
-    /// Marks <paramref name="rejectedToken"/> as no longer valid, so the next call to
-    /// <see cref="GetAccessTokenAsync"/> refreshes it.
-    /// </summary>
-    public void Invalidate(string rejectedToken)
+    /// <inheritdoc />
+    /// <remarks>
+    /// With refresh settings, the next call to <see cref="GetAccessTokenAsync"/> refreshes the token
+    /// (unless another request already did). Without them, a rejected token cannot be replaced.
+    /// </remarks>
+    public bool Invalidate(string rejectedToken)
     {
         if (!CanRefresh)
-            return;
+            return false;
 
         _lock.Wait();
         try
@@ -100,6 +98,8 @@ internal sealed class VolvoTokenProvider
         {
             _lock.Release();
         }
+
+        return true;
     }
 
     private bool IsExpired() => _timeProvider.GetUtcNow() >= _expiresAt - ExpiryMargin;
@@ -108,29 +108,17 @@ internal sealed class VolvoTokenProvider
     {
         LoadCachedRefreshToken();
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, _options.TokenEndpoint);
-        var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_options.ClientId}:{_options.ClientSecret}"));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
-        request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        VolvoIdTokens token;
+        try
         {
-            ["grant_type"] = "refresh_token",
-            ["refresh_token"] = _refreshToken!,
-        });
-
-        var client = _httpClientFactory.CreateClient(VolvoApi.Authentication);
-        using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-
-        if (!response.IsSuccessStatusCode)
+            token = await _volvoId.RefreshAsync(_refreshToken!, cancellationToken).ConfigureAwait(false);
+        }
+        catch (VolvoIdException ex)
         {
-            _logger.LogError("Refreshing the Volvo access token failed with {StatusCode}: {Body}", (int)response.StatusCode, body);
             throw new VolvoAuthenticationException(
-                $"Refreshing the Volvo access token failed ({(int)response.StatusCode} {response.ReasonPhrase}). " +
+                $"Refreshing the Volvo access token failed ({ex.StatusCode} {ex.ReasonPhrase}). " +
                 "The refresh token may have expired: sign in again and update VOLVO_REFRESH_TOKEN.");
         }
-
-        var token = JsonSerializer.Deserialize<TokenResponse>(body)
-            ?? throw new VolvoAuthenticationException("The Volvo ID token endpoint returned an empty response.");
 
         _accessToken = token.AccessToken;
         _expiresAt = token.ExpiresIn is > 0
@@ -195,11 +183,6 @@ internal sealed class VolvoTokenProvider
 
     private static string Hash(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-
-    private sealed record TokenResponse(
-        [property: JsonPropertyName("access_token")] string AccessToken,
-        [property: JsonPropertyName("refresh_token")] string? RefreshToken,
-        [property: JsonPropertyName("expires_in")] int? ExpiresIn);
 
     private sealed record TokenCache(string SeedHash, string RefreshToken);
 }
