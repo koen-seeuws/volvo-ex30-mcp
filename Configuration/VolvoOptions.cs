@@ -47,6 +47,9 @@ public sealed class VolvoOptions
     /// <summary>VIN used by tools when no VIN is passed explicitly.</summary>
     public string? Vin { get; set; }
 
+    /// <summary>Wallbox EVSE ID used by tools when no wallbox ID is passed explicitly.</summary>
+    public string? WallboxId { get; set; }
+
     /// <summary>Whether access tokens can be refreshed with the configured settings.</summary>
     public bool CanRefresh =>
         !string.IsNullOrWhiteSpace(ClientId) &&
@@ -63,6 +66,7 @@ public sealed class VolvoOptions
         options.RefreshToken ??= Env("VOLVO_REFRESH_TOKEN");
         options.TokenCachePath ??= Env("VOLVO_TOKEN_CACHE_PATH");
         options.Vin ??= Env("VOLVO_VIN");
+        options.WallboxId ??= Env("VOLVO_WALLBOX_ID");
 
         if (Env("VOLVO_TOKEN_ENDPOINT") is { } tokenEndpoint && options.TokenEndpoint == DefaultTokenEndpoint)
             options.TokenEndpoint = tokenEndpoint;
