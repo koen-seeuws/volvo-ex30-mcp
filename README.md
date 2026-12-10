@@ -43,6 +43,23 @@ cache file; when you configure a new `VOLVO_REFRESH_TOKEN` it takes precedence o
 The access token must carry the scopes of the endpoints you use (for example `conve:doors_status`,
 `energy:state:read` or `location:read`); each tool's description lists the scopes it needs.
 
+### Volvo ID migration (deadline 31 January 2027)
+
+Volvo ID is [moving to a new sign-in service](https://developer.volvocars.com/news/volvoid-migration/). OAuth clients
+whose id starts with `dc-` stop working after 31 January 2027. This server already uses the new service
+(`auth.volvocars.com`) and PKCE, so only your settings change:
+
+1. On [your account](https://developer.volvocars.com/account/), create a new application. Its client id starts with
+   `vid-dc-`, and it comes with a new VCC API key.
+2. Set `VOLVO_CLIENT_ID`, `VOLVO_CLIENT_SECRET` and `VOLVO_API_KEY` to the new values. If you set
+   `VOLVO_TOKEN_ENDPOINT` or `VOLVO_AUTHORIZATION_ENDPOINT` to a `volvoid.eu.volvocars.com` address, remove them.
+3. Sign in again, as tokens from the old client do not work with the new one:
+   - **stdio:** get a new refresh token with the new client (authorization code flow with PKCE) and set
+     `VOLVO_REFRESH_TOKEN`. It replaces the one in the token cache.
+   - **http:** nothing to do. When a user's old refresh token is refused, the server asks their MCP client to sign
+     in again.
+4. Once everything works, delete the old `dc-` application.
+
 ## Hosting the server for several users
 
 With `VOLVO_TRANSPORT=http` the server listens for MCP's Streamable HTTP transport at `/mcp`. Nobody configures a
@@ -69,8 +86,8 @@ a new sign-in on its own.
 On the [Volvo Cars developer portal](https://developer.volvocars.com/account/):
 
 - Add `https://<your host>/oauth/volvo/callback` as a redirect URI.
-- Enable the scopes the tools use, plus `openid`, which tells the server who signed in. The server asks for all of
-  them by default; set `VOLVO_SCOPES` to ask for fewer.
+- Enable the scopes the tools use, plus `openid`, which tells the server who signed in, and `email`, which lets you
+  allow users by email address. The server asks for all of them by default; set `VOLVO_SCOPES` to ask for fewer.
 - Other people can only sign in once Volvo has published your application. Until then, only your own Volvo ID works.
 
 ### Settings
@@ -85,7 +102,7 @@ On the [Volvo Cars developer portal](https://developer.volvocars.com/account/):
 | `VOLVO_ALLOW_ALL_USERS` | * | `true` lets every Volvo ID user sign in. They only reach their own cars, but use your API key's quota. |
 | `VOLVO_DATA_PATH` | no | Folder for the database and the encryption keys. Defaults to `~/.volvo-ex30-mcp` (`/data` in the container). |
 | `VOLVO_RATE_LIMIT_PER_MINUTE` | no | Most MCP requests per user per minute. Defaults to 60. |
-| `VOLVO_SCOPES` | no | Space-separated scopes to ask for at sign-in. Must include `openid`. |
+| `VOLVO_SCOPES` | no | Space-separated scopes to ask for at sign-in. Must include `openid`; without `email`, only user ids work in `VOLVO_ALLOWED_USERS`. |
 | `VOLVO_AUTHORIZATION_ENDPOINT` | no | Volvo ID authorization endpoint. Defaults to `https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/auth`. |
 | `ASPNETCORE_URLS` or `ASPNETCORE_HTTP_PORTS` | no | Where the server listens. The container listens on port 8080. |
 

@@ -16,11 +16,11 @@ public sealed class VolvoOptions
     public const string DefaultAuthorizationEndpoint = "https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/auth";
 
     /// <summary>
-    /// The scopes the http server asks for when a user signs in: <c>openid</c> (to identify the user)
-    /// and every scope the tools use.
+    /// The scopes the http server asks for when a user signs in: <c>openid</c> (to identify the user),
+    /// <c>email</c> (so <c>VOLVO_ALLOWED_USERS</c> can list email addresses) and every scope the tools use.
     /// </summary>
     public const string DefaultScopes =
-        "openid " +
+        "openid email " +
         "conve:brake_status conve:climatization_start_stop conve:command_accessibility conve:commands " +
         "conve:diagnostics_engine_status conve:diagnostics_workshop conve:doors_status conve:engine_start_stop " +
         "conve:engine_status conve:fuel_status conve:battery_charge_level conve:honk_flash conve:lock " +
