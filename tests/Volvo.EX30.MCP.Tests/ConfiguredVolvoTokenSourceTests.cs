@@ -166,5 +166,6 @@ public sealed class ConfiguredVolvoTokenSourceTests : IDisposable
     }
 
     private ConfiguredVolvoTokenSource Create(VolvoOptions options, StubHttpMessageHandler handler) =>
-        new(new StubHttpClientFactory(handler), Options.Create(options), NullLogger<ConfiguredVolvoTokenSource>.Instance, _time);
+        new(new VolvoIdClient(new StubHttpClientFactory(handler), Options.Create(options), NullLogger<VolvoIdClient>.Instance),
+            Options.Create(options), NullLogger<ConfiguredVolvoTokenSource>.Instance, _time);
 }

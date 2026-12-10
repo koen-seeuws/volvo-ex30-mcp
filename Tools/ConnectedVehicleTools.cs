@@ -5,6 +5,9 @@ using Volvo.EX30.MCP.Services;
 
 namespace Volvo.EX30.MCP.Tools;
 
+// ASP.NET Core brings a root "Windows" namespace; this name means the model.
+using Windows = Volvo.EX30.MCP.Models.ConnectedVehicleModels.Windows;
+
 /// <summary>Tools for the Volvo Connected Vehicle API: vehicle status and remote commands.</summary>
 [McpServerToolType]
 internal class ConnectedVehicleTools(ConnectedVehicleService service)
