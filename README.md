@@ -1,7 +1,43 @@
-# MCP Server
+# Volvo EX30 MCP Server
 
-This README was created using the C# MCP server project template.
-It demonstrates how you can easily create an MCP server using C# and publish it as a NuGet package.
+An [MCP](https://modelcontextprotocol.io/) server that exposes the [Volvo Cars APIs](https://developer.volvocars.com/apis/) as tools:
+
+| API | What it covers |
+| --- | --- |
+| [Connected Vehicle API v2](https://developer.volvocars.com/apis/connected-vehicle/v2/overview/) | Vehicle details and status (doors, windows, tyres, warnings, diagnostics, odometer, statistics) and remote commands (lock, unlock, climatisation, honk/flash) |
+| [Energy API v2](https://developer.volvocars.com/apis/energy/v2/overview/) | Battery charge level, electric range and charging state |
+| [Energy Device API v1](https://developer.volvocars.com/apis/energy-device-api/v1/overview/) | Volvo wallbox control, charging sessions and RFID ID tokens |
+| [Location API v1](https://developer.volvocars.com/apis/location/v1/overview/) | Last known location of the vehicle |
+
+## Configuration
+
+Every Volvo API needs your application's **VCC API key** and a **Volvo ID access token** for the user
+whose vehicle you query. Configure them with environment variables (or the equivalent `Volvo__*`
+configuration keys, e.g. `Volvo__ApiKey`):
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `VOLVO_API_KEY` | yes | Your application's VCC API key, from [your account](https://developer.volvocars.com/account/). |
+| `VOLVO_ACCESS_TOKEN` | * | A Volvo ID access token. A [test access token](https://developer.volvocars.com/apis/docs/test-access-tokens/) works for trying things out, but expires after about an hour. |
+| `VOLVO_CLIENT_ID` | * | OAuth2 client id of your published application. |
+| `VOLVO_CLIENT_SECRET` | * | OAuth2 client secret of your published application. |
+| `VOLVO_REFRESH_TOKEN` | * | A refresh token from the [authorisation code flow](https://developer.volvocars.com/apis/docs/authorisation/). |
+| `VOLVO_VIN` | no | VIN used when a tool is called without one. Handy when you have a single car. |
+| `VOLVO_TOKEN_CACHE_PATH` | no | Where the rotated refresh token is stored. Defaults to `~/.volvo-ex30-mcp/tokens.json`; set it to an empty string to keep it in memory only. |
+| `VOLVO_BASE_URL` | no | Base URL of the APIs. Defaults to `https://api.volvocars.com/`. |
+| `VOLVO_TOKEN_ENDPOINT` | no | Volvo ID token endpoint. Defaults to `https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/token`. |
+
+\* Set either `VOLVO_ACCESS_TOKEN`, or `VOLVO_CLIENT_ID` + `VOLVO_CLIENT_SECRET` + `VOLVO_REFRESH_TOKEN`
+(optionally together with an access token). With the refresh settings the server refreshes the access token
+whenever it expires. Volvo ID rotates refresh tokens on every refresh, so the latest one is kept in the token
+cache file; when you configure a new `VOLVO_REFRESH_TOKEN` it takes precedence over the cached one.
+
+The access token must carry the scopes of the endpoints you use (for example `conve:doors_status`,
+`energy:state:read` or `location:read`); each tool's description lists the scopes it needs.
+
+## About this project
+
+This project was created using the C# MCP server project template.
 
 The MCP server is built as a self-contained application and does not require the .NET runtime to be installed on the target machine.
 However, since it is self-contained, it must be built for each target platform separately.
@@ -41,7 +77,12 @@ To test this MCP server from source code (locally) without using a built MCP ser
         "run",
         "--project",
         "<PATH TO PROJECT DIRECTORY>"
-      ]
+      ],
+      "env": {
+        "VOLVO_API_KEY": "<your VCC API key>",
+        "VOLVO_ACCESS_TOKEN": "<your access token>",
+        "VOLVO_VIN": "<your VIN>"
+      }
     }
   }
 }
@@ -54,7 +95,7 @@ Refer to the VS Code or Visual Studio documentation for more information on conf
 
 ## Testing the MCP Server
 
-Once configured, you can ask Copilot Chat for a random number, for example, `Give me 3 random numbers`. It should prompt you to use the `get_random_number` tool on the `Volvo.EX30.MCP` MCP server and show you the results.
+Once configured, ask your MCP client something like `Is my car locked?` or `How much charge does my EX30 have?`. It should call the matching tool on the `Volvo.EX30.MCP` server and show you the results.
 
 ## Publishing to NuGet.org
 
