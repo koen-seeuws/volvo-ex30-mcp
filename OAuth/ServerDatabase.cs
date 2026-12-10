@@ -52,7 +52,10 @@ internal sealed class ServerDatabase
         _connectionString = new SqliteConnectionStringBuilder { DataSource = path, Pooling = true }.ToString();
         _created = new Lazy<bool>(() =>
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            // The folder holds token hashes, encrypted Volvo tokens and the keys to decrypt them: keep it private.
+            var directory = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (!OperatingSystem.IsWindows())
+                directory.UnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
             using var connection = new SqliteConnection(_connectionString);
             connection.Open();
             using var command = connection.CreateCommand();

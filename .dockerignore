@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+tests/
+.git/
+.idea/
+.vs/
+.vscode/
+*.md
+!README.md
+Dockerfile

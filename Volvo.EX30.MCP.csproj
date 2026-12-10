@@ -19,6 +19,8 @@
 
         <!-- Set up the MCP server to be a single file executable -->
         <PublishSingleFile>true</PublishSingleFile>
+        <!-- Bundle SQLite's native library into the single file too. -->
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 
         <!-- Set recommended package metadata -->
         <PackageReadmeFile>README.md</PackageReadmeFile>
